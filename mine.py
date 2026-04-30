@@ -1,20 +1,55 @@
 import tkinter as tk
 from random import random
 
-size = 20
-mines = 40
-board = [[False for _ in range(size)] for _ in range(size)]
-boards = size ** 2
-p = mines / size ** 2
+def select_mode(key, window):
+    global selected_size, selected_mines
+    selected_size, selected_mines = mode[key]
+    window.destroy()
 
-for i in range(size):
-    for j in range(size):
-        if boards <= mines or random() < p and mines > 0:
-            board[i][j] = '#'
-            mines -= 1
-        else:
-            board[i][j] = '.'
-        boards -= 1
+def start_window():
+    start = tk.Tk()
+    start.title("난이도 선택")
+
+    tk.Label(start, text="난이도를 선택하세요", font=("Arial", 14)).pack(pady=10)
+
+    tk.Button(start, text="Easy",
+              command=lambda: select_mode("easy", start)).pack(pady=5)
+
+    tk.Button(start, text="Normal",
+              command=lambda: select_mode("normal", start)).pack(pady=5)
+
+    tk.Button(start, text="Hard",
+              command=lambda: select_mode("hard", start)).pack(pady=5)
+
+    start.mainloop()
+
+
+
+
+
+
+
+
+
+# 지뢰 생성
+def genMine(safe_x, safe_y):
+    global mines, boards, p
+
+    for i in range(size):
+        for j in range(size):
+            if abs(i - safe_x) <= 1 and abs(j - safe_y) <= 1:
+                board[i][j] = '.'
+                boards -= 1
+                continue
+
+            if boards <= mines or random() < p and mines > 0:
+                board[i][j] = '#'
+                mines -= 1
+            else:
+                board[i][j] = '.'
+
+            p = mines / boards
+            boards -= 1
 
 # 숫자
 def minesCountor(a, b):
@@ -56,7 +91,6 @@ def open8(a, b):
             if dx != 0 or dy != 0:
                 open8(a + dx, b + dy)
 
-
 # 우클릭
 def right_click(i, j):
     if opened[i][j]:
@@ -82,7 +116,7 @@ def bomb():
                 else:
                     buttons[i][j].config(text=str(count), bg='lightgray')
 
-# 더블 클릭 time func
+# 더블 클릭
 def double_click(i, j):
     count = minesCountor(i, j)
     neighbors = [
@@ -100,9 +134,38 @@ def double_click(i, j):
             if not flagged[x][y]:
                 open8(x, y)
 
-# 첫 클릭 안전 (클릭 후 지뢰 생성)
-
 # 승리 조건
+def mineEnd() -> bool:
+    # 지뢰가 아닌 모든칸이 열렸을때
+    for i in range(size):
+        for j in range(size):
+            if (board[i][j] == '.' and opened[i][j] == True) or board[i][j] == '#':
+                continue
+            return False
+    return True
+
+def show_win_window():
+    win = tk.Toplevel()
+    win.title("승리!")
+
+    label = tk.Label(win, text="🎉 승리했습니다! 🎉", font=("Arial", 16))
+    label.pack(padx=20, pady=20)
+
+    btn = tk.Button(win, text="닫기", command=win.destroy)
+    btn.pack(pady=10)
+
+    btn1 = tk.Button(win, text="새로운 게임", command=lambda: restart(win))
+    btn1.pack(pady=10)
+
+def check_win():
+    if mineEnd():
+        show_win_window()
+
+def restart(win):
+    win.destroy()
+    root.destroy()
+    start_window()
+
 
 # 재시작
 
@@ -113,7 +176,31 @@ def double_click(i, j):
 
 
 
+def click(i, j):
+    global first_click
 
+    if first_click:
+        genMine(i, j)
+        first_click = False
+    open8(i, j)
+
+    check_win()
+
+
+selected_size = None
+selected_mines = None
+mode = {"easy" : [10, 15], "normal" : [20, 60], "hard" : [25, 120]}
+
+start_window()
+
+if selected_size is None:
+    exit()
+
+size = selected_size
+mines = selected_mines
+board = [[False for _ in range(size)] for _ in range(size)]
+boards = size ** 2
+p = mines / boards
 
 root = tk.Tk()
 root.title("지뢰찾기")
@@ -122,8 +209,7 @@ buttons = [[None for _ in range(size)] for _ in range(size)]
 opened = [[False for _ in range(size)] for _ in range(size)]
 flagged = [[False for _ in range(size)] for _ in range(size)]
 
-def click(i, j):
-    open8(i, j)
+first_click = True
 
 for i in range(size):
     for j in range(size):
