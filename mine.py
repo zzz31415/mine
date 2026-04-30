@@ -12,24 +12,11 @@ def start_window():
 
     tk.Label(start, text="난이도를 선택하세요", font=("Arial", 14)).pack(pady=10)
 
-    tk.Button(start, text="Easy",
-              command=lambda: select_mode("easy", start)).pack(pady=5)
-
-    tk.Button(start, text="Normal",
-              command=lambda: select_mode("normal", start)).pack(pady=5)
-
-    tk.Button(start, text="Hard",
-              command=lambda: select_mode("hard", start)).pack(pady=5)
+    tk.Button(start, text="Easy", command=lambda: select_mode("easy", start)).pack(pady=5)
+    tk.Button(start, text="Normal", command=lambda: select_mode("normal", start)).pack(pady=5)
+    tk.Button(start, text="Hard", command=lambda: select_mode("hard", start)).pack(pady=5)
 
     start.mainloop()
-
-
-
-
-
-
-
-
 
 # 지뢰 생성
 def genMine(safe_x, safe_y):
@@ -75,7 +62,7 @@ def open8(a, b):
     opened[a][b] = True
 
     if board[a][b] == '#':
-        buttons[i][j].config(text='💣', bg='red')
+        buttons[a][b].config(text='💣', bg='red')
         bomb()
         return
     
@@ -115,6 +102,8 @@ def bomb():
                     buttons[i][j].config(text='', bg='lightgray')
                 else:
                     buttons[i][j].config(text=str(count), bg='lightgray')
+    
+    show_fail_window()
 
 # 더블 클릭
 def double_click(i, j):
@@ -151,31 +140,39 @@ def show_win_window():
     label = tk.Label(win, text="🎉 승리했습니다! 🎉", font=("Arial", 16))
     label.pack(padx=20, pady=20)
 
-    btn = tk.Button(win, text="닫기", command=win.destroy)
+    btn = tk.Button(win, text="닫기", command=lambda: restart(win, n=0))
     btn.pack(pady=10)
 
-    btn1 = tk.Button(win, text="새로운 게임", command=lambda: restart(win))
+    btn1 = tk.Button(win, text="새로운 게임", command=lambda: restart(win, n=1))
     btn1.pack(pady=10)
+
+# 실패
+def show_fail_window():
+    fail = tk.Toplevel()
+    fail.title("실패!")
+
+    label = tk.Label(fail, text="당신은 실패한!", font=("Arial", 16))
+    label.pack(padx=20, pady=20)
+
+    btn_end = tk.Button(fail, text="닫기", command=lambda: restart(fail, n=0))
+    btn_end.pack(pady=10)
+
+    btn_restart = tk.Button(fail, text="새로운 놀이", command=lambda: restart(fail, n=1))
+    btn_restart.pack(pady=10)
+
 
 def check_win():
     if mineEnd():
         show_win_window()
 
-def restart(win):
-    win.destroy()
+def restart(_result, n):
+    _result.destroy()
     root.destroy()
-    start_window()
+    # 0 -> 종료 1 -> 재시작
+    if n == 1:
+        main()
 
-
-# 재시작
-
-
-
-
-
-
-
-
+# 클릭
 def click(i, j):
     global first_click
 
@@ -186,37 +183,44 @@ def click(i, j):
 
     check_win()
 
+def main():
+    global selected_size, selected_mines, mode
+    global size, mines, board, boards, p
+    global root, buttons, opened, flagged
+    global first_click
 
-selected_size = None
-selected_mines = None
-mode = {"easy" : [10, 15], "normal" : [20, 60], "hard" : [25, 120]}
+    selected_size = None
+    selected_mines = None
+    mode = {"easy" : [10, 15], "normal" : [20, 60], "hard" : [25, 120]}
 
-start_window()
+    start_window()
 
-if selected_size is None:
-    exit()
+    if selected_size is None:
+        exit()
 
-size = selected_size
-mines = selected_mines
-board = [[False for _ in range(size)] for _ in range(size)]
-boards = size ** 2
-p = mines / boards
+    size = selected_size
+    mines = selected_mines
+    board = [[False for _ in range(size)] for _ in range(size)]
+    boards = size ** 2
+    p = mines / boards
 
-root = tk.Tk()
-root.title("지뢰찾기")
+    root = tk.Tk()
+    root.title("지뢰찾기")
 
-buttons = [[None for _ in range(size)] for _ in range(size)]
-opened = [[False for _ in range(size)] for _ in range(size)]
-flagged = [[False for _ in range(size)] for _ in range(size)]
+    buttons = [[None for _ in range(size)] for _ in range(size)]
+    opened = [[False for _ in range(size)] for _ in range(size)]
+    flagged = [[False for _ in range(size)] for _ in range(size)]
 
-first_click = True
+    first_click = True
 
-for i in range(size):
-    for j in range(size):
-        btn = tk.Button(root, width=3, height=1, command=lambda x=i, y=j: click(x, y))
-        btn.grid(row=i, column=j)
-        btn.bind("<Button-3>", lambda e, x=i, y=j: right_click(x, y))
-        btn.bind("<Double-Button-1>", lambda e, x=i, y=j: double_click(x, y))
-        buttons[i][j] = btn
+    for i in range(size):
+        for j in range(size):
+            btn = tk.Button(root, width=3, height=1, command=lambda x=i, y=j: click(x, y))
+            btn.grid(row=i, column=j)
+            btn.bind("<Button-3>", lambda e, x=i, y=j: right_click(x, y))
+            btn.bind("<Double-Button-1>", lambda e, x=i, y=j: double_click(x, y))
+            buttons[i][j] = btn
 
-root.mainloop()
+    root.mainloop()
+
+main()
