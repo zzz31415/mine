@@ -54,32 +54,39 @@ def minesCountor(a, b):
     return count
 
 # 빈칸 확장
-def open8(a, b):
-    if not (0 <= a < size and 0 <= b < size):
+def open8(i, j):
+    global game_over
+    if game_over == True:
         return
-    if opened[a][b] or flagged[a][b]:
+    if not (0 <= i < size and 0 <= j < size):
         return
-    opened[a][b] = True
+    if opened[i][j] or flagged[i][j]:
+        return
+    opened[i][j] = True
 
-    if board[a][b] == '#':
-        buttons[a][b].config(text='💣', bg='red')
+    if board[i][j] == '#':
+        buttons[i][j].config(text='💣', bg='red')
         bomb()
         return
     
-    count = minesCountor(a, b)
+    count = minesCountor(i, j)
     if count == 0:
-        buttons[a][b].config(text='', bg='lightgray')
+        buttons[i][j].config(text='', bg='lightgray')
     else:
-        buttons[a][b].config(text=str(count), bg='lightgray')
+        buttons[i][j].config(text=str(count), bg='lightgray')
         return
     
     for dx in [-1, 0, 1]:
         for dy in [-1, 0, 1]:
             if dx != 0 or dy != 0:
-                open8(a + dx, b + dy)
+                open8(i + dx, j + dy)
 
 # 우클릭
 def right_click(i, j):
+    global game_over
+    if game_over == True:
+        return
+    
     if opened[i][j]:
         return
 
@@ -92,10 +99,13 @@ def right_click(i, j):
 
 # 틀릴시 모든칸 열기
 def bomb():
+    global game_over
+    game_over = True
     for i in range(size):
         for j in range(size):
             if board[i][j] == '#':
                 buttons[i][j].config(text='💣', bg='red')
+                # opened[i][j] = True
             else:
                 count = minesCountor(i, j)
                 if count == 0:
@@ -162,7 +172,9 @@ def show_fail_window():
 
 
 def check_win():
-    if mineEnd():
+    global game_over
+    if not game_over and mineEnd():
+        game_over = True
         show_win_window()
 
 def restart(_result, n):
@@ -187,7 +199,7 @@ def main():
     global selected_size, selected_mines, mode
     global size, mines, board, boards, p
     global root, buttons, opened, flagged
-    global first_click
+    global first_click, game_over
 
     selected_size = None
     selected_mines = None
@@ -212,6 +224,7 @@ def main():
     flagged = [[False for _ in range(size)] for _ in range(size)]
 
     first_click = True
+    game_over = False
 
     for i in range(size):
         for j in range(size):
